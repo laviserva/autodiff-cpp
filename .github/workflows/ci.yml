@@ -1,18 +1,37 @@
-name: CI Multiplataforma
+name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.preset }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            preset: release
+            werror: ON
+          - os: ubuntu-latest
+            preset: debug
+            werror: ON
+          - os: windows-latest
+            preset: release
+            werror: OFF
 
     steps:
       - name: Descargar codigo fuente
@@ -23,8 +42,97 @@ jobs:
         with:
           cmake-version: '3.25.x'
 
-      - name: Configurar, compilar y probar (preset release)
+      - name: Configurar
+        run: cmake --preset ${{ matrix.preset }} -DAUTODIFF_WARNINGS_AS_ERRORS=${{ matrix.werror }}
+
+      - name: Compilar
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Probar
+        run: ctest --preset ${{ matrix.preset }}
+
+  clang:
+    name: Ubuntu / Clang / Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CC: clang
+      CXX: clang++
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.25.x'
+
+      - name: Configurar
+        run: cmake --preset clang -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+      - name: Compilar
+        run: cmake --build --preset clang
+
+      - name: Probar
+        run: ctest --preset clang
+
+  sanitizers:
+    name: Ubuntu / ASan + UBSan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.25.x'
+
+      - name: Configurar
+        run: cmake --preset asan -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+      - name: Compilar
+        run: cmake --build --preset asan
+
+      - name: Probar
+        run: ctest --preset asan
+
+  quality:
+    name: Formato y clang-tidy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CC: clang
+      CXX: clang++
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.25.x'
+
+      - name: Instalar clang-format y clang-tidy
         run: |
-          cmake --preset release
-          cmake --build --preset release
-          ctest --preset release
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy
+
+      - name: Configurar con clang-tidy
+        run: >
+          cmake --preset clang
+          -DAUTODIFF_ENABLE_CLANG_TIDY=ON
+          -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+      - name: Verificar formato
+        run: cmake --build --preset clang --target format-check
+
+      - name: Compilar y ejecutar clang-tidy
+        run: cmake --build --preset clang
+
+      - name: Probar
+        run: ctest --preset clang
