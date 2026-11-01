@@ -9,15 +9,23 @@ built step by step toward competitive performance.
 
 Early stage. Currently implemented:
 
-- N-dimensional `Tensor` with row-major strides, `std::span` views, and value semantics (copy / move).
-- Dual-path element access: unchecked `operator()` (zero-overhead hot path) and checked `at()` (exception-safe).
-- Reproducible build with CMake presets and `clang-tidy`, tested on Linux (GCC) and Windows (MSVC) in CI.
+- `Tensor<T>` for `double`, `float` and `std::int32_t`, with dense row-major strides,
+  `std::span` views and value semantics (deep copy / move).
+- A default-constructed tensor is the rank-0 scalar `0.0`; any zero dimension produces an
+  empty tensor with `size() == 0`.
+- Dual-path element access: unchecked `operator()` (zero-overhead hot path) and checked
+  `at()` (exception-safe).
+- GoogleTest suite for construction, strides, copy/move, spans, generic dtypes, empty and
+  singleton dimensions, checked access and overflow.
+- Reproducible CMake presets, compiler warnings, `clang-format`, `clang-tidy` and CI on
+  Linux (GCC + Clang), Windows (MSVC) and Linux with ASan + UBSan.
 
 Autodiff itself is not implemented yet — see [Roadmap](#roadmap).
 
 ## Build and test
 
-Requirements: a C++20 compiler (GCC, Clang or MSVC) and CMake ≥ 3.25.
+Requirements: a C++20 compiler (GCC, Clang or MSVC), CMake ≥ 3.25 and network access on the
+first configure, because GoogleTest is fetched with `FetchContent`.
 
 ```bash
 cmake --preset release
@@ -25,45 +33,118 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-The same three commands work on Linux and Windows.
+The same commands work on Linux and Windows.
 
 ## Presets
 
 | Preset           | Purpose                                                        |
 |------------------|----------------------------------------------------------------|
-| `debug`          | No optimization, full debug info.                              |
+| `debug`          | No optimization, full debug info, asserts enabled.             |
 | `release`        | Full optimization (`-O3` / `/O2`), asserts disabled.           |
 | `relwithdebinfo` | Optimized with debug symbols — used for profiling.             |
 | `asan`           | AddressSanitizer + UBSan. **Linux only**: MSVC has no UBSan.   |
+| `clang`          | Release build with `clang++`, to verify a second compiler.     |
+| `ninja`          | Release build with Ninja. **Linux only**.                      |
+
+Useful options:
+
+```bash
+# Fail the build on compiler warnings.
+cmake --preset release -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+# Run clang-tidy while compiling (fails on any warning).
+cmake --preset release -DAUTODIFF_ENABLE_CLANG_TIDY=ON -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+```
 
 ## Layout
 
 ```
-include/     public headers (Tensor)
+include/     public headers (Tensor<T>)
 src/         executable entry point
-tests/       test suite (run by ctest)
-docs/        architecture and ownership rules (docs/ownership.md)
-benchmarks/  performance benchmarks (planned)
-cmake/       CMake helper modules
+tests/       GoogleTest suite (discovered by ctest)
+docs/        ownership rules, toolchain and checkpoint evidence
+benchmarks/  benchmark suite (placeholder until Block 2)
+cmake/       CMake helper modules (CompilerWarnings.cmake)
 ```
+
+See [docs/toolchain.md](docs/toolchain.md) for the toolchain checklist and
+[docs/checkpoints/BLOQUE-1.md](docs/checkpoints/BLOQUE-1.md) for the Block 1 evidence.
 
 ## Error Handling Policy
 
-Following the C++ Zero-Overhead Principle and the design of the STL and PyTorch (`libtorch`), error handling is stratified by error category and performance requirements:
+Following the C++ Zero-Overhead Principle and the design of the STL and PyTorch
+(`libtorch`), error handling is stratified by error category and performance requirements:
 
-- **`operator()` (Unchecked / Fast Path):** Designed for inner numerical loops. Performs zero runtime branching in `Release` builds. Preconditions (rank and bounds) are guarded via `assert()` in `Debug` builds to catch programmer bugs early without penalizing production speed.
-- **`at()` (Checked / Safe Path):** Validates rank and coordinate bounds at runtime. Throws `std::invalid_argument` if the number of indices does not match `ndim()`, and `std::out_of_range` if any index exceeds `shape()`. Construction guards against integer overflow in element counts via `std::overflow_error`.
-- **`std::optional` & `std::expected`:** Intentionally omitted from scalar element indexing (`operator()` / `at()`) to preserve reference semantics (`double&`) and avoid wrapper branching overhead on hot paths. `std::optional` is reserved for queries where absence is a normal state (e.g., searches), and `std::expected` is reserved for high-level tensor transformations where shape or dtype mismatches are recoverable domain errors.
+| Error | Where | Result |
+|---|---|---|
+| Rank mismatch | `at()` with the wrong number of indices | `std::invalid_argument` |
+| Index out of range | `at()` with an index `>= shape()` | `std::out_of_range` |
+| Element-count overflow | `Tensor` construction | `std::overflow_error` |
+| Zero dimension | `Tensor` construction | Empty tensor, `size() == 0`, no overflow error |
+| Shape mismatch | Future binary operations | `TensorResult<T>` = `std::expected`/`tl::expected` with `TensorError` |
+| Dtype mismatch | Future binary operations | Same `TensorResult<T>` policy |
+| Absence of a value | Future queries | `std::optional` |
+
+- **`operator()` (Unchecked / Fast Path):** Designed for inner numerical loops. Performs
+  zero runtime branching in `Release` builds. Preconditions (rank and bounds) are guarded
+  via `assert()` in `Debug` builds to catch programmer bugs early without penalizing
+  production speed. In `Release`, violating the precondition is undefined behavior.
+- **`at()` (Checked / Safe Path):** Validates rank and coordinate bounds at runtime.
+- **`std::optional` & `std::expected`:** Intentionally omitted from scalar element indexing
+  (`operator()` / `at()`) to preserve reference semantics (`T&`) and avoid wrapper
+  branching overhead on hot paths. `std::optional` is reserved for queries where absence
+  is a normal state. Shape/dtype mismatches in future operations will use
+  `std::expected<Tensor<T>, TensorError>`; because the project is C++20, that alias will
+  point to `tl::expected` unless the standard is raised to C++23.
+
+## Quality checks
+
+```bash
+# Format all sources.
+cmake --build --preset release --target format
+
+# Fail if any source is not formatted (this is what CI runs).
+cmake --build --preset release --target format-check
+
+# Static analysis: configure, build and let clang-tidy fail on warnings.
+cmake --preset release -DAUTODIFF_ENABLE_CLANG_TIDY=ON -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+cmake --build --preset release
+```
+
+## CI
+
+The workflow runs:
+
+- Linux GCC in Debug and Release.
+- Windows MSVC in Release.
+- Linux Clang in Release.
+- Linux with AddressSanitizer + UBSan.
+- A quality job that installs `clang-format`/`clang-tidy`, checks formatting and builds
+  with `clang-tidy` and `-Werror`.
+
+## Testing
+
+The suite uses GoogleTest. Tests are registered with `gtest_discover_tests`, so `ctest`
+runs each test case independently. Current coverage:
+
+- Construction, shape, strides and `dtype()`.
+- Unchecked and checked multidimensional access.
+- Deep copy and move (without asserting unspecified moved-from state).
+- Default scalar, empty dimension and singleton dimensions.
+- `at()` rank/bounds errors and constructor overflow.
+- `std::span` read/write views.
+- Generic `Tensor<double>`, `Tensor<float>` and `Tensor<std::int32_t>`.
 
 ## Roadmap
 
 - [x] Toolchain, presets, cross-platform CI
-- [x] N-dimensional Tensor with strides and value semantics
-- [x] `const` correctness, ownership rules, `clang-tidy` in CI
-- [x] Error-handling policy (`optional` / `expected` / exceptions) and edge-case test suite
-- [ ] Generic `Tensor<T>` templates (`float`, `double`, `int32_t`)
+- [x] `Tensor<T>` with strides and value semantics
+- [x] `const` correctness, ownership rules, `clang-format`/`clang-tidy` in CI
+- [x] Error-handling policy and edge-case test suite
+- [x] GoogleTest
 - [ ] Computational graph and reverse-mode backpropagation
 - [ ] Benchmarks against reference implementations
+- [ ] Generic tensor views and broadcasting (beyond Block 1)
 
 ## License
 

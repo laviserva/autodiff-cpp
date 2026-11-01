@@ -8,9 +8,9 @@ Este documento define la política de propiedad de memoria y paso de argumentos 
 
 > **Cada recurso dinámico (heap) tiene exactamente un objeto propietario bien definido (RAII). Las vistas e inspectores nunca son dueños de la memoria.**
 
-En el proyecto:
-* `Tensor` es el único dueño de su búfer subyacente (`storage_`).
-* Las vistas (`std::span`) son referencias no propietarias a segmentos de memoria contigua. La persona o función que crea un `std::span` debe garantizar que el `Tensor` propietario viva mientras se use la vista.
+En el proyecto, `T` es uno de `double`, `float` o `std::int32_t`:
+* `Tensor<T>` es el único dueño de su búfer subyacente (`storage_`).
+* Las vistas (`std::span`) son referencias no propietarias a segmentos de memoria contigua. La persona o función que crea un `std::span` debe garantizar que el `Tensor<T>` propietario viva mientras se use la vista.
 
 ---
 
@@ -18,10 +18,10 @@ En el proyecto:
 
 | Intención de la función | Tipo de Parámetro | Costo de llamada | Regla de uso en el proyecto |
 |---|---|---|---|
-| **Inspeccionar datos sin modificar** | `const T&` | Paso de 1 puntero (8 bytes) | Usar para tipos pesados (`const Tensor&`, `const std::vector<std::size_t>&`). |
+| **Inspeccionar datos sin modificar** | `const T&` | Paso de 1 puntero (8 bytes) | Usar para tipos pesados (`const Tensor<T>&`, `const std::vector<std::size_t>&`). |
 | **Modificar datos in-place** | `T&` | Paso de 1 puntero (8 bytes) | Usar cuando la función transforme el objeto directamente (ej. normalización, relleno). |
-| **Consumir o apropiarse del recurso** | `T` (por valor) + `std::move` adentro | Move constructor (0 copias si es rvalue) | Constructores de almacenamiento (ej. `Tensor(std::vector<size_t> shape)`). |
-| **Operar sobre secuencias continuas** | `std::span<const double>` (lectura) o `std::span<double>` (escritura) | Paso por valor (16 bytes: ptr + size) | Operaciones numéricas y reducción (sumas, dot products, kernels matemáticos). |
+| **Consumir o apropiarse del recurso** | `T` (por valor) + `std::move` adentro | Move constructor (0 copias si es rvalue) | Constructores de almacenamiento (ej. `Tensor<T>(std::vector<std::size_t> shape)`). |
+| **Operar sobre secuencias continuas** | `std::span<const T>` (lectura) o `std::span<T>` (escritura) | Paso por valor (16 bytes: ptr + size) | Operaciones numéricas y reducción (sumas, dot products, kernels matemáticos). |
 | **Tipos primitivos o enums** | `T` (por valor directo) | 1 a 8 bytes | `double`, `std::size_t`, `DType`. Nunca pasar primitivos por `const&`. |
 
 ---
@@ -41,7 +41,7 @@ explicit Tensor(std::vector<std::size_t> shape)
 Cuando la función solo necesita leer metadatos de un objeto grande:
 
 ```cpp
-void imprimir_dimensiones(const Tensor& t);
+void imprimir_dimensiones(const Tensor<T>& t);
 ```
 * **Por qué:** No duplica el `std::vector` de datos ni los strides; solo lee a través de una referencia protegida contra modificaciones.
 
@@ -49,7 +49,7 @@ void imprimir_dimensiones(const Tensor& t);
 Cuando la operación altera el estado del tensor sin crear uno nuevo:
 
 ```cpp
-void poner_a_cero(Tensor& t);
+void poner_a_cero(Tensor<T>& t);
 ```
 * **Por qué:** Evita la reasignación en el heap; reutiliza el búfer que ya tiene asignado el objeto.
 
@@ -57,15 +57,16 @@ void poner_a_cero(Tensor& t);
 Cuando un algoritmo matemático no necesita saber qué es un `Tensor`, solo necesita una tira continua de números:
 
 ```cpp
-double calcular_suma(std::span<const double> datos);
+template <typename T>
+T calcular_suma(std::span<const T> datos);
 ```
-* **Por qué:** Cero acoplamiento. Funciona con un `Tensor`, con un `std::vector<double>`, o con un arreglo estático `double[100]` sin copiar un solo byte.
+* **Por qué:** Cero acoplamiento. Funciona con un `Tensor<T>`, con un `std::vector<T>`, o con un arreglo estático `T[100]` sin copiar un solo byte.
 
 ---
 
 ## 4. Retorno de Funciones
 
-1. **Objetos pesados nuevos:** Devolver por valor (`Tensor`). El compilador aplica NRVO (Named Return Value Optimization) o movimiento implícito; el retorno por valor no copia en C++ moderno.
+1. **Objetos pesados nuevos:** Devolver por valor (`Tensor<T>`). El compilador aplica NRVO (Named Return Value Optimization) o movimiento implícito; el retorno por valor no copia en C++ moderno.
 2. **Miembros internos grandes:** Devolver por referencia constante (`const std::vector<std::size_t>& shape() const noexcept`).
-3. **Vistas de búferes:** Devolver `std::span<const double>` o `std::span<double>` por valor (16 bytes).
+3. **Vistas de búferes:** Devolver `std::span<const T>` o `std::span<T>` por valor (16 bytes).
 4. **Tipos primitivos:** Devolver por valor sin `const` (`std::size_t size() const noexcept`).
