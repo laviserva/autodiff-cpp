@@ -14,6 +14,7 @@
       "cacheVariables": {
         "CMAKE_CXX_STANDARD": "20",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
@@ -46,18 +47,37 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
       }
+    },
+    {
+      "name": "clang",
+      "displayName": "Clang Release",
+      "description": "Verifica la compilacion con Clang ademas de GCC/MSVC.",
+      "inherits": "release",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++" }
+    },
+    {
+      "name": "ninja",
+      "displayName": "Release con Ninja (Linux)",
+      "description": "Mismo build que release, pero usando Ninja como generador.",
+      "inherits": "release",
+      "generator": "Ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     }
   ],
   "buildPresets": [
     { "name": "debug",          "configurePreset": "debug",          "configuration": "Debug" },
     { "name": "release",        "configurePreset": "release",        "configuration": "Release" },
     { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo", "configuration": "RelWithDebInfo" },
-    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo" }
+    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo" },
+    { "name": "clang",          "configurePreset": "clang",          "configuration": "Release" },
+    { "name": "ninja",          "configurePreset": "ninja",          "configuration": "Release" }
   ],
   "testPresets": [
     { "name": "debug",          "configurePreset": "debug",          "configuration": "Debug",          "output": { "outputOnFailure": true } },
     { "name": "release",        "configurePreset": "release",        "configuration": "Release",        "output": { "outputOnFailure": true } },
     { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo", "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } }
+    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
+    { "name": "clang",          "configurePreset": "clang",          "configuration": "Release",        "output": { "outputOnFailure": true } },
+    { "name": "ninja",          "configurePreset": "ninja",          "configuration": "Release",        "output": { "outputOnFailure": true } }
   ]
 }

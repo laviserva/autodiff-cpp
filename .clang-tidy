@@ -1,5 +1,6 @@
 ---
 # Configuración oficial de Clang-Tidy para micrograd_cpp (C++20)
+# El acceso por operator[] es deliberado en el camino caliente del tensor.
 Checks: >
   -*,
   bugprone-*,
@@ -9,6 +10,7 @@ Checks: >
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-pro-bounds-pointer-arithmetic,
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   modernize-*,
   -modernize-use-trailing-return-type,
   performance-*,
@@ -16,9 +18,9 @@ Checks: >
   -readability-identifier-length,
   -readability-magic-numbers
 
-WarningsAsErrors: ''
+WarningsAsErrors: '*'
 
-HeaderFilterRegex: 'include/.*'
+HeaderFilterRegex: '(include|src|tests)/.*'
 
 CheckOptions:
   - key:   readability-identifier-naming.ClassCase

@@ -1,11 +1,8 @@
-#include <cassert>
-#include <iostream>
+#include <gtest/gtest.h>
 
-int main() {
-    int a = 10;
-    int b = 20;
-    assert((a + b) == 30);
+TEST(Sanity, ArithmeticWorksInEveryBuildConfiguration) {
+    const int a = 10;
+    const int b = 20;
 
-    std::cout << "[PASS] Test de sanidad completado con exito." << std::endl;
-    return 0;
+    EXPECT_EQ(a + b, 30);
 }

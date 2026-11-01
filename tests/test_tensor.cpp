@@ -1,182 +1,157 @@
 #include <array>
 #include <cstddef>
-#include <cstdlib>
-#include <iostream>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "tensor.hpp"
 
-// `assert` se desactiva cuando NDEBUG esta definido (Release), y el test pasaria
-// sin comprobar nada. CHECK funciona en cualquier configuracion.
-#define CHECK(cond)                                                            \
-    do {                                                                       \
-        if (!(cond)) {                                                         \
-            std::cerr << "\nFALLO: " #cond " (" << __FILE__ << ":" << __LINE__ \
-                      << ")\n";                                                \
-            std::exit(EXIT_FAILURE);                                           \
-        }                                                                      \
-    } while (false)
-
-// Indices de un tensor 3D. operator() recibe std::span<const std::size_t>,
-// y un std::array se convierte a span automaticamente.
+using Idx2 = std::array<std::size_t, 2>;
 using Idx3 = std::array<std::size_t, 3>;
 
-void test_creacion_y_strides() {
-    std::cout << "[TEST] Creacion y calculo de strides... ";
+TEST(Tensor, CreationAndStrides) {
+    const Tensor<double> tensor({2, 3, 4});
 
-    Tensor t({2, 3, 4});
+    EXPECT_EQ(tensor.shape(), (std::vector<std::size_t>{2, 3, 4}));
+    EXPECT_EQ(tensor.size(), 24U);
+    EXPECT_EQ(tensor.ndim(), 3U);
+    EXPECT_EQ(tensor.dtype(), DType::Float64);
 
-    CHECK(t.shape().size() == 3);
-    CHECK(t.shape()[0] == 2);
-    CHECK(t.shape()[1] == 3);
-    CHECK(t.shape()[2] == 4);
-    CHECK(t.size() == 24);  // 2 * 3 * 4 elementos
-
-    // Row-major: el ultimo eje es contiguo.
-    CHECK(t.strides()[2] == 1);
-    CHECK(t.strides()[1] == 4);   // saltar una fila = 4 columnas
-    CHECK(t.strides()[0] == 12);  // saltar un canal = 3 * 4
-
-    std::cout << "OK\n";
+    // Row-major: the last axis is contiguous.
+    EXPECT_EQ(tensor.strides(), (std::vector<std::size_t>{12, 4, 1}));
 }
 
-void test_acceso_lineal() {
-    std::cout << "[TEST] Acceso multidimensional vs indice plano... ";
+TEST(Tensor, MultidimensionalAccess) {
+    Tensor<double> tensor({2, 3, 4});
+    tensor(Idx3{1, 2, 3}) = 42.0;
 
-    Tensor t({2, 3, 4});  // el constructor ya llena con 0.0
-
-    t(Idx3{1, 2, 3}) = 42.0;
-
-    CHECK(t(Idx3{1, 2, 3}) == 42.0);
-    // 1*12 + 2*4 + 3*1 = 23 -> ultimo elemento
-    CHECK(t.data()[23] == 42.0);
-
-    std::cout << "OK\n";
+    EXPECT_DOUBLE_EQ(tensor(Idx3{1, 2, 3}), 42.0);
+    EXPECT_DOUBLE_EQ(tensor.at(Idx3{1, 2, 3}), 42.0);
+    // 1*12 + 2*4 + 3*1 = 23 -> last element.
+    EXPECT_DOUBLE_EQ(tensor.data()[23], 42.0);
 }
 
-void test_semantica_copia() {
-    std::cout << "[TEST] Semantica de copia (deep copy)... ";
-
-    Tensor original({2, 3, 4});
+TEST(Tensor, CopyIsDeep) {
+    Tensor<double> original({2, 3, 4});
     original(Idx3{0, 0, 0}) = 100.0;
 
-    Tensor copia = original;
+    Tensor<double> copy = original;
 
-    CHECK(copia.shape() == original.shape());
-    CHECK(copia.strides() == original.strides());
+    EXPECT_EQ(copy.shape(), original.shape());
+    EXPECT_EQ(copy.strides(), original.strides());
+    EXPECT_NE(copy.data().data(), original.data().data());
+    EXPECT_DOUBLE_EQ(copy(Idx3{0, 0, 0}), 100.0);
 
-    // Buffers distintos: la copia es profunda.
-    CHECK(copia.data().data() != original.data().data());
-    CHECK(copia(Idx3{0, 0, 0}) == 100.0);
-
-    copia(Idx3{0, 0, 0}) = 999.0;
-    CHECK(original(Idx3{0, 0, 0}) == 100.0);
-    CHECK(copia(Idx3{0, 0, 0}) == 999.0);
-
-    std::cout << "OK\n";
+    copy(Idx3{0, 0, 0}) = 999.0;
+    EXPECT_DOUBLE_EQ(original(Idx3{0, 0, 0}), 100.0);
+    EXPECT_DOUBLE_EQ(copy(Idx3{0, 0, 0}), 999.0);
 }
 
-void test_semantica_movimiento() {
-    std::cout << "[TEST] Semantica de movimiento (robo de recursos)... ";
-
-    Tensor original({2, 3, 4});
+TEST(Tensor, MoveStealsBuffer) {
+    Tensor<double> original({2, 3, 4});
     original(Idx3{0, 0, 0}) = 77.0;
-    const double* puntero_original = original.data().data();
-    const auto strides_original = original.strides();
+    const double* pointer = original.data().data();
+    const auto strides = original.strides();
 
-    Tensor movido = std::move(original);
+    Tensor<double> moved = std::move(original);
 
-    // Mover no copia los datos: el nuevo tensor se queda con el mismo buffer.
-    CHECK(movido.data().data() == puntero_original);
-    CHECK(movido(Idx3{0, 0, 0}) == 77.0);
-    CHECK(movido.strides() == strides_original);
+    // Moving does not copy the data: the new tensor keeps the same buffer.
+    EXPECT_EQ(moved.data().data(), pointer);
+    EXPECT_DOUBLE_EQ(moved(Idx3{0, 0, 0}), 77.0);
+    EXPECT_EQ(moved.strides(), strides);
 
-    // Un std::vector movido queda vacio en la practica (el estandar solo
-    // garantiza "valido pero no especificado").
-    CHECK(original.size() == 0);  // NOLINT(bugprone-use-after-move)
-
-    std::cout << "OK\n";
+    // The moved-from object is valid but unspecified. Do not assert its size;
+    // just prove it can be reused.
+    original = Tensor<double>({2, 3});
+    EXPECT_EQ(original.size(), 6U);
 }
 
-void test_tensor_ecalar(){
-    std::cout << "[Test] Tensor escalar vacío... ";
+TEST(Tensor, DefaultConstructorIsScalar) {
+    Tensor<double> tensor;
 
-    Tensor original(std::vector<std::size_t>{});
-    CHECK(original.size() == 1);
-    CHECK(original.ndim() == 0);
+    EXPECT_EQ(tensor.ndim(), 0U);
+    EXPECT_EQ(tensor.size(), 1U);
+    EXPECT_TRUE(tensor.strides().empty());
+    EXPECT_DOUBLE_EQ(tensor.at(std::span<const std::size_t>{}), 0.0);
 
-    std::cout << "Ok\n";
+    tensor(std::span<const std::size_t>{}) = 5.0;
+    EXPECT_DOUBLE_EQ(tensor.at(std::span<const std::size_t>{}), 5.0);
+
+    const Tensor<double> explicit_scalar(std::vector<std::size_t>{});
+    EXPECT_EQ(tensor.ndim(), explicit_scalar.ndim());
+    EXPECT_EQ(tensor.size(), explicit_scalar.size());
 }
 
-void test_tensor_dim_null(){
-    std::cout << "[Test] Tensor con dimensión cero... ";
+TEST(Tensor, EmptyDimension) {
+    Tensor<double> tensor({3, 0});
 
-    Tensor original(std::vector<std::size_t>{3, 0});
-    CHECK(original.size() == 0);
-
-    std::cout << "Ok\n";
+    EXPECT_EQ(tensor.ndim(), 2U);
+    EXPECT_EQ(tensor.size(), 0U);
+    EXPECT_THROW(static_cast<void>(tensor.at(Idx2{0, 0})), std::out_of_range);
 }
 
-void test_tensor_strides(){
-    std::cout << "[Test] Tensor - Dimensiones unitarias y strides (singleton)... ";
-    Tensor original(std::vector<std::size_t>{1, 5, 1});
-    const std::vector<std::size_t> strides_esperados{5, 1, 1};
-    
-    CHECK(original.size() == 5);
-    CHECK(original.strides() == strides_esperados);
+TEST(Tensor, SingletonDimensions) {
+    Tensor<double> tensor({1, 5, 1});
 
-    std::cout << "OK\n";
+    EXPECT_EQ(tensor.size(), 5U);
+    EXPECT_EQ(tensor.strides(), (std::vector<std::size_t>{5, 1, 1}));
+
+    tensor(Idx3{0, 4, 0}) = 3.5;
+    EXPECT_DOUBLE_EQ(tensor.at(Idx3{0, 4, 0}), 3.5);
 }
 
-void test_excepciones_at(){
-    std::cout << "[Test] Excepciones en at()... ";
-    Tensor t({2, 3});
+TEST(Tensor, AtValidation) {
+    Tensor<double> tensor({2, 3});
 
-    bool lanzo_invalid_agument = false;
-    try{
-        const std::array<std::size_t, 3> coords_mal{0, 0 ,0};
-        static_cast<void>(t.at(coords_mal));
-    } catch (const std::invalid_argument&) {
-        lanzo_invalid_agument = true;
-    }
-    CHECK(lanzo_invalid_agument);
+    EXPECT_THROW(static_cast<void>(tensor.at(Idx3{0, 0, 0})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(tensor.at(Idx2{2, 0})), std::out_of_range);
+    EXPECT_THROW(static_cast<void>(tensor.at(Idx2{0, 3})), std::out_of_range);
+}
 
-    bool lanzo_out_of_range = false;
-    try{
-        const std::array<std::size_t, 2> coords_fuera{2, 0};
-        static_cast<void>(t.at(coords_fuera));
-    } catch (const std::out_of_range&){
-        lanzo_out_of_range = true;
-    }
-    CHECK(lanzo_out_of_range);
+TEST(Tensor, ConstructionOverflowThrows) {
+    constexpr std::size_t max = std::numeric_limits<std::size_t>::max();
 
-    std::cout << "Ok\n";
+    EXPECT_THROW((Tensor<double>({max, 2})), std::overflow_error);
+}
+
+TEST(Tensor, ZeroDimensionDoesNotOverflow) {
+    constexpr std::size_t max = std::numeric_limits<std::size_t>::max();
+
+    EXPECT_NO_THROW((Tensor<double>({0, max, max})));
+    const Tensor<double> tensor({0, max, max});
+    EXPECT_EQ(tensor.size(), 0U);
+}
+
+TEST(Tensor, SpanViews) {
+    Tensor<double> tensor({2, 2});
+
+    std::span<double> writable = tensor.span();
+    writable[3] = 9.0;
+    EXPECT_DOUBLE_EQ(tensor.at(Idx2{1, 1}), 9.0);
+
+    const Tensor<double>& constant = tensor;
+    const std::span<const double> read_only = constant.span();
+    EXPECT_EQ(read_only.size(), 4U);
+    EXPECT_DOUBLE_EQ(read_only[3], 9.0);
 }
 
 template <typename T>
-void test_tensor_generico(DType dtype_esperado) {
-    Tensor<T> t({2, 2});
-    CHECK(t.dtype() == dtype_esperado);
-    CHECK(t.size() == 4);
-    t( std::array<std::size_t, 2>{1, 1} ) = static_cast<T>(7);
-    CHECK(t.at( std::array<std::size_t, 2>{1, 1} ) == static_cast<T>(7));
+void check_generic_dtype(DType expected) {
+    Tensor<T> tensor({2, 2});
+    EXPECT_EQ(tensor.dtype(), expected);
+    EXPECT_EQ(tensor.size(), 4U);
+
+    tensor(Idx2{1, 1}) = static_cast<T>(7);
+    EXPECT_EQ(tensor.at(Idx2{1, 1}), static_cast<T>(7));
 }
 
-int main() {
-    std::cout << "=== Ejecutando suite de pruebas de Tensor ===\n";
-    test_creacion_y_strides();
-    test_acceso_lineal();
-    test_semantica_copia();
-    test_semantica_movimiento();
-    test_tensor_ecalar();
-    test_tensor_dim_null();
-    test_tensor_strides();
-    test_excepciones_at();
-    test_tensor_generico<double>(DType::Float64);
-    test_tensor_generico<float>(DType::Float32);
-    test_tensor_generico<std::int32_t>(DType::Int32);
-
-    std::cout << "=== Todos los tests pasaron ===\n";
-    return EXIT_SUCCESS;
+TEST(Tensor, GenericDtypes) {
+    check_generic_dtype<double>(DType::Float64);
+    check_generic_dtype<float>(DType::Float32);
+    check_generic_dtype<std::int32_t>(DType::Int32);
 }
