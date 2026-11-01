@@ -3,6 +3,8 @@ Language: Cpp
 BasedOnStyle: LLVM
 Standard: c++20
 IndentWidth: 4
+AlignConsecutiveDeclarations: None
+AlignConsecutiveAssignments: None
 AccessModifierOffset: -4
 TabWidth: 4
 UseTab: Never
@@ -14,7 +16,7 @@ AllowShortLoopsOnASingleLine: false
 PointerAlignment: Left
 ReferenceAlignment: Left
 SpaceAfterTemplateKeyword: true
-AlwaysBreakTemplateDeclarations: Yes
+BreakTemplateDeclarations: Yes
 SortIncludes: CaseSensitive
 IncludeBlocks: Preserve
 ...

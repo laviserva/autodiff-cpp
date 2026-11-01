@@ -37,10 +37,20 @@ cmake --version
 
 ## Build reproducible
 
+Linux/macOS:
+
 ```bash
 cmake --preset release
 cmake --build --preset release
 ctest --preset release
+```
+
+Windows (Visual Studio 2022, x64):
+
+```bat
+cmake --preset release-windows
+cmake --build --preset release-windows
+ctest --preset release-windows
 ```
 
 Para comprobar Clang en Linux:

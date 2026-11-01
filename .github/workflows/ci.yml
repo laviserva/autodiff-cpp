@@ -30,7 +30,7 @@ jobs:
             preset: debug
             werror: ON
           - os: windows-latest
-            preset: release
+            preset: release-windows
             werror: OFF
 
     steps:

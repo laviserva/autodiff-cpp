@@ -53,14 +53,14 @@ class Tensor {
                   "Tensor<T> only support float, double or int32_t");
 
 private:
-    std::vector<std::size_t>    shape_;
-    std::vector<std::size_t>    strides_;
-    std::vector<T>              storage_;
+    std::vector<std::size_t> shape_;
+    std::vector<std::size_t> strides_;
+    std::vector<T> storage_;
 
     // Precondition (checked only by assert in debug builds): valid indices.
     [[nodiscard]] std::size_t flat_index(std::span<const std::size_t> indices) const noexcept {
         assert(indices.size() == shape_.size() && "Number of indices must equal ndim()");
-        
+
         std::size_t flat = 0;
         for (std::size_t i = 0; i < indices.size(); ++i) {
             assert(indices[i] < shape_[i] && "Index out of bounds for the given shape");

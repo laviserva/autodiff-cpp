@@ -27,24 +27,37 @@ Autodiff itself is not implemented yet — see [Roadmap](#roadmap).
 Requirements: a C++20 compiler (GCC, Clang or MSVC), CMake ≥ 3.25 and network access on the
 first configure, because GoogleTest is fetched with `FetchContent`.
 
+Linux/macOS:
+
 ```bash
 cmake --preset release
 cmake --build --preset release
 ctest --preset release
 ```
 
-The same commands work on Linux and Windows.
+Windows (Visual Studio 2022, x64):
+
+```bat
+cmake --preset release-windows
+cmake --build --preset release-windows
+ctest --preset release-windows
+```
+
+El preset de Windows fija el generador de Visual Studio. Sin él, CMake puede
+elegir NMake y fallar si `nmake` no está en `PATH`.
 
 ## Presets
 
-| Preset           | Purpose                                                        |
-|------------------|----------------------------------------------------------------|
-| `debug`          | No optimization, full debug info, asserts enabled.             |
-| `release`        | Full optimization (`-O3` / `/O2`), asserts disabled.           |
-| `relwithdebinfo` | Optimized with debug symbols — used for profiling.             |
-| `asan`           | AddressSanitizer + UBSan. **Linux only**: MSVC has no UBSan.   |
-| `clang`          | Release build with `clang++`, to verify a second compiler.     |
-| `ninja`          | Release build with Ninja. **Linux only**.                      |
+| Preset             | Purpose                                                        |
+|--------------------|----------------------------------------------------------------|
+| `debug`            | No optimization, full debug info, asserts enabled (Linux/macOS). |
+| `release`          | Full optimization (`-O3`), asserts disabled (Linux/macOS).     |
+| `debug-windows`    | Debug with Visual Studio 2022, x64. **Windows only**.          |
+| `release-windows`  | Release with Visual Studio 2022, x64. **Windows only**.        |
+| `relwithdebinfo`   | Optimized with debug symbols — used for profiling.             |
+| `asan`             | AddressSanitizer + UBSan. **Linux only**: MSVC has no UBSan.   |
+| `clang`            | Release build with `clang++`. **Linux only**.                  |
+| `ninja`            | Release build with Ninja. **Linux only**.                      |
 
 Useful options:
 

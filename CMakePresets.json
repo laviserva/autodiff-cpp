@@ -9,7 +9,7 @@
     {
       "name": "base",
       "hidden": true,
-      "description": "Comun a todos. Sin generador fijo: CMake usa Visual Studio en Windows y Makefiles en Linux.",
+      "description": "Comun a Linux/macOS. En Windows usa release-windows o debug-windows.",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_CXX_STANDARD": "20",
@@ -29,6 +29,24 @@
       "displayName": "Release",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "debug-windows",
+      "displayName": "Debug (Visual Studio 2022, x64)",
+      "description": "Preset de Windows que fija el generador de Visual Studio. Sin esto CMake puede elegir NMake y fallar si nmake no esta en PATH.",
+      "inherits": "debug",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "release-windows",
+      "displayName": "Release (Visual Studio 2022, x64)",
+      "description": "Preset de Windows que fija el generador de Visual Studio. Sin esto CMake puede elegir NMake y fallar si nmake no esta en PATH.",
+      "inherits": "release",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     },
     {
       "name": "relwithdebinfo",
@@ -53,6 +71,7 @@
       "displayName": "Clang Release",
       "description": "Verifica la compilacion con Clang ademas de GCC/MSVC.",
       "inherits": "release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
       "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++" }
     },
     {
@@ -65,19 +84,23 @@
     }
   ],
   "buildPresets": [
-    { "name": "debug",          "configurePreset": "debug",          "configuration": "Debug" },
-    { "name": "release",        "configurePreset": "release",        "configuration": "Release" },
-    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo", "configuration": "RelWithDebInfo" },
-    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo" },
-    { "name": "clang",          "configurePreset": "clang",          "configuration": "Release" },
-    { "name": "ninja",          "configurePreset": "ninja",          "configuration": "Release" }
+    { "name": "debug",           "configurePreset": "debug",           "configuration": "Debug" },
+    { "name": "release",         "configurePreset": "release",         "configuration": "Release" },
+    { "name": "debug-windows",   "configurePreset": "debug-windows",   "configuration": "Debug" },
+    { "name": "release-windows", "configurePreset": "release-windows", "configuration": "Release" },
+    { "name": "relwithdebinfo",  "configurePreset": "relwithdebinfo",  "configuration": "RelWithDebInfo" },
+    { "name": "asan",            "configurePreset": "asan",            "configuration": "RelWithDebInfo" },
+    { "name": "clang",           "configurePreset": "clang",           "configuration": "Release" },
+    { "name": "ninja",           "configurePreset": "ninja",           "configuration": "Release" }
   ],
   "testPresets": [
-    { "name": "debug",          "configurePreset": "debug",          "configuration": "Debug",          "output": { "outputOnFailure": true } },
-    { "name": "release",        "configurePreset": "release",        "configuration": "Release",        "output": { "outputOnFailure": true } },
-    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo", "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "asan",           "configurePreset": "asan",           "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "clang",          "configurePreset": "clang",          "configuration": "Release",        "output": { "outputOnFailure": true } },
-    { "name": "ninja",          "configurePreset": "ninja",          "configuration": "Release",        "output": { "outputOnFailure": true } }
+    { "name": "debug",           "configurePreset": "debug",           "configuration": "Debug",          "output": { "outputOnFailure": true } },
+    { "name": "release",         "configurePreset": "release",         "configuration": "Release",        "output": { "outputOnFailure": true } },
+    { "name": "debug-windows",   "configurePreset": "debug-windows",   "configuration": "Debug",          "output": { "outputOnFailure": true } },
+    { "name": "release-windows", "configurePreset": "release-windows", "configuration": "Release",        "output": { "outputOnFailure": true } },
+    { "name": "relwithdebinfo",  "configurePreset": "relwithdebinfo",  "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
+    { "name": "asan",            "configurePreset": "asan",            "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
+    { "name": "clang",           "configurePreset": "clang",           "configuration": "Release",        "output": { "outputOnFailure": true } },
+    { "name": "ninja",           "configurePreset": "ninja",           "configuration": "Release",        "output": { "outputOnFailure": true } }
   ]
 }
