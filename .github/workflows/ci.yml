@@ -40,7 +40,17 @@ jobs:
       - name: Configurar CMake
         uses: jwlawson/actions-setup-cmake@v2
         with:
-          cmake-version: '3.25.x'
+          cmake-version: '3.31.x'
+
+      - name: Configurar entorno MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Verificar Ninja
+        if: runner.os == 'Windows'
+        run: ninja --version
 
       - name: Configurar
         run: cmake --preset ${{ matrix.preset }} -DAUTODIFF_WARNINGS_AS_ERRORS=${{ matrix.werror }}
@@ -66,7 +76,7 @@ jobs:
       - name: Configurar CMake
         uses: jwlawson/actions-setup-cmake@v2
         with:
-          cmake-version: '3.25.x'
+          cmake-version: '3.31.x'
 
       - name: Configurar
         run: cmake --preset clang -DAUTODIFF_WARNINGS_AS_ERRORS=ON
@@ -89,7 +99,7 @@ jobs:
       - name: Configurar CMake
         uses: jwlawson/actions-setup-cmake@v2
         with:
-          cmake-version: '3.25.x'
+          cmake-version: '3.31.x'
 
       - name: Configurar
         run: cmake --preset asan -DAUTODIFF_WARNINGS_AS_ERRORS=ON
@@ -115,7 +125,7 @@ jobs:
       - name: Configurar CMake
         uses: jwlawson/actions-setup-cmake@v2
         with:
-          cmake-version: '3.25.x'
+          cmake-version: '3.31.x'
 
       - name: Instalar clang-format y clang-tidy
         run: |

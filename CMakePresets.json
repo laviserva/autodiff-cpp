@@ -22,45 +22,61 @@
       "name": "debug",
       "displayName": "Debug",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     },
     {
       "name": "release",
       "displayName": "Release",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     },
     {
       "name": "debug-windows",
-      "displayName": "Debug (Visual Studio 2022, x64)",
-      "description": "Preset de Windows que fija el generador de Visual Studio. Sin esto CMake puede elegir NMake y fallar si nmake no esta en PATH.",
+      "displayName": "Debug (Ninja + MSVC x64)",
+      "description": "Preset de Windows: usa Ninja y el entorno de MSVC (cl.exe en PATH).",
       "inherits": "debug",
-      "generator": "Visual Studio 17 2022",
-      "architecture": "x64",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "generator": "Ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
     },
     {
       "name": "release-windows",
-      "displayName": "Release (Visual Studio 2022, x64)",
-      "description": "Preset de Windows que fija el generador de Visual Studio. Sin esto CMake puede elegir NMake y fallar si nmake no esta en PATH.",
+      "displayName": "Release (Ninja + MSVC x64)",
+      "description": "Preset de Windows: usa Ninja y el entorno de MSVC (cl.exe en PATH).",
       "inherits": "release",
-      "generator": "Visual Studio 17 2022",
-      "architecture": "x64",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "generator": "Ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
     },
     {
       "name": "relwithdebinfo",
       "displayName": "RelWithDebInfo",
       "description": "Optimizado pero con simbolos: es la configuracion del perfilado de la semana 7.",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
     },
     {
       "name": "asan",
       "displayName": "AddressSanitizer + UBSan (solo Linux)",
       "description": "Detecta accesos fuera de rango y comportamiento indefinido. MSVC no soporta UBSan, por eso solo Linux.",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
@@ -71,8 +87,14 @@
       "displayName": "Clang Release",
       "description": "Verifica la compilacion con Clang ademas de GCC/MSVC.",
       "inherits": "release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
     },
     {
       "name": "ninja",
@@ -80,27 +102,119 @@
       "description": "Mismo build que release, pero usando Ninja como generador.",
       "inherits": "release",
       "generator": "Ninja",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "debug",           "configurePreset": "debug",           "configuration": "Debug" },
-    { "name": "release",         "configurePreset": "release",         "configuration": "Release" },
-    { "name": "debug-windows",   "configurePreset": "debug-windows",   "configuration": "Debug" },
-    { "name": "release-windows", "configurePreset": "release-windows", "configuration": "Release" },
-    { "name": "relwithdebinfo",  "configurePreset": "relwithdebinfo",  "configuration": "RelWithDebInfo" },
-    { "name": "asan",            "configurePreset": "asan",            "configuration": "RelWithDebInfo" },
-    { "name": "clang",           "configurePreset": "clang",           "configuration": "Release" },
-    { "name": "ninja",           "configurePreset": "ninja",           "configuration": "Release" }
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "configuration": "Release"
+    },
+    {
+      "name": "debug-windows",
+      "configurePreset": "debug-windows",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release-windows",
+      "configurePreset": "release-windows",
+      "configuration": "Release"
+    },
+    {
+      "name": "relwithdebinfo",
+      "configurePreset": "relwithdebinfo",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "clang",
+      "configurePreset": "clang",
+      "configuration": "Release"
+    },
+    {
+      "name": "ninja",
+      "configurePreset": "ninja",
+      "configuration": "Release"
+    }
   ],
   "testPresets": [
-    { "name": "debug",           "configurePreset": "debug",           "configuration": "Debug",          "output": { "outputOnFailure": true } },
-    { "name": "release",         "configurePreset": "release",         "configuration": "Release",        "output": { "outputOnFailure": true } },
-    { "name": "debug-windows",   "configurePreset": "debug-windows",   "configuration": "Debug",          "output": { "outputOnFailure": true } },
-    { "name": "release-windows", "configurePreset": "release-windows", "configuration": "Release",        "output": { "outputOnFailure": true } },
-    { "name": "relwithdebinfo",  "configurePreset": "relwithdebinfo",  "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "asan",            "configurePreset": "asan",            "configuration": "RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "clang",           "configurePreset": "clang",           "configuration": "Release",        "output": { "outputOnFailure": true } },
-    { "name": "ninja",           "configurePreset": "ninja",           "configuration": "Release",        "output": { "outputOnFailure": true } }
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "debug-windows",
+      "configurePreset": "debug-windows",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release-windows",
+      "configurePreset": "release-windows",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo",
+      "configurePreset": "relwithdebinfo",
+      "configuration": "RelWithDebInfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "configuration": "RelWithDebInfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "clang",
+      "configurePreset": "clang",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "ninja",
+      "configurePreset": "ninja",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

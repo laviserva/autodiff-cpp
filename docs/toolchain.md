@@ -9,8 +9,8 @@ proyecto, cómo comprobarlas y qué se considera una instalación válida.
 |---|---|---|
 | CMake | 3.25 | `cmake --version` |
 | Compilador Linux | GCC 12 o Clang 15, con C++20 | `g++ --version` / `clang++ --version` |
-| Compilador Windows | MSVC 2022 (v143) | `cl` en una Developer Command Prompt |
-| Ninja | 1.10 (opcional, preset `ninja` en Linux) | `ninja --version` |
+| Compilador Windows | MSVC 2022 o superior (v143+) | `cl` en una Developer Command Prompt |
+| Ninja | 1.10 (necesario en Windows; opcional en Linux) | `ninja --version` |
 | clang-format | 15 | `clang-format --version` |
 | clang-tidy | 15 | `clang-tidy --version` |
 | Depurador Linux | gdb o lldb | `gdb --version` / `lldb --version` |
@@ -45,13 +45,16 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-Windows (Visual Studio 2022, x64):
+Windows (MSVC + Ninja, x64):
 
 ```bat
 cmake --preset release-windows
 cmake --build --preset release-windows
 ctest --preset release-windows
 ```
+
+Ejecuta estos comandos desde una Developer Command Prompt (o equivalente) para que
+`cl.exe` esté en `PATH`. CI configura ese entorno con `ilammy/msvc-dev-cmd`.
 
 Para comprobar Clang en Linux:
 

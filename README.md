@@ -35,7 +35,7 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-Windows (Visual Studio 2022, x64):
+Windows (MSVC + Ninja, x64):
 
 ```bat
 cmake --preset release-windows
@@ -43,8 +43,9 @@ cmake --build --preset release-windows
 ctest --preset release-windows
 ```
 
-El preset de Windows fija el generador de Visual Studio. Sin él, CMake puede
-elegir NMake y fallar si `nmake` no está en `PATH`.
+El preset de Windows fija Ninja y espera el entorno de MSVC (`cl.exe` en `PATH`).
+Ejecútalo desde una Developer Command Prompt o deja que CI configure MSVC con
+`ilammy/msvc-dev-cmd`.
 
 ## Presets
 
@@ -52,8 +53,8 @@ elegir NMake y fallar si `nmake` no está en `PATH`.
 |--------------------|----------------------------------------------------------------|
 | `debug`            | No optimization, full debug info, asserts enabled (Linux/macOS). |
 | `release`          | Full optimization (`-O3`), asserts disabled (Linux/macOS).     |
-| `debug-windows`    | Debug with Visual Studio 2022, x64. **Windows only**.          |
-| `release-windows`  | Release with Visual Studio 2022, x64. **Windows only**.        |
+| `debug-windows`    | Debug with MSVC + Ninja, x64. **Windows only**.                |
+| `release-windows`  | Release with MSVC + Ninja, x64. **Windows only**.              |
 | `relwithdebinfo`   | Optimized with debug symbols — used for profiling.             |
 | `asan`             | AddressSanitizer + UBSan. **Linux only**: MSVC has no UBSan.   |
 | `clang`            | Release build with `clang++`. **Linux only**.                  |
