@@ -81,8 +81,9 @@ benchmarks/  benchmark suite (placeholder until Block 2)
 cmake/       CMake helper modules (CompilerWarnings.cmake)
 ```
 
-See [docs/toolchain.md](docs/toolchain.md) for the toolchain checklist and
-[docs/checkpoints/BLOQUE-1.md](docs/checkpoints/BLOQUE-1.md) for the Block 1 evidence.
+See [docs/toolchain.md](docs/toolchain.md) for the toolchain checklist,
+[docs/checkpoints/BLOQUE-1.md](docs/checkpoints/BLOQUE-1.md) for the Block 1 evidence,
+and [docs/templates.md](docs/templates.md) for the Week 5 template notes.
 
 ## Error Handling Policy
 
@@ -148,6 +149,7 @@ runs each test case independently. Current coverage:
 - `at()` rank/bounds errors and constructor overflow.
 - `std::span` read/write views.
 - Generic `Tensor<double>`, `Tensor<float>` and `Tensor<std::int32_t>`.
+- Template argument deduction (CTAD) and `decltype` assertions.
 
 ## Roadmap
 

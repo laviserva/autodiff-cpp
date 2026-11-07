@@ -4,6 +4,7 @@
 #include <limits>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -154,4 +155,17 @@ TEST(Tensor, GenericDtypes) {
     check_generic_dtype<double>(DType::Float64);
     check_generic_dtype<float>(DType::Float32);
     check_generic_dtype<std::int32_t>(DType::Int32);
+}
+
+TEST(Tensor, TemplateDeductionAndDecltype) {
+    // CTAD uses the default template argument T = double here.
+    Tensor inferred({2, 3});
+    static_assert(std::is_same_v<decltype(inferred), Tensor<double>>);
+    static_assert(std::is_same_v<decltype(inferred.at(Idx2{0, 0})), double&>);
+
+    const auto& shape = inferred.shape();
+    static_assert(std::is_same_v<decltype(shape), const std::vector<std::size_t>&>);
+
+    EXPECT_EQ(inferred.dtype(), DType::Float64);
+    EXPECT_EQ(inferred.ndim(), 2U);
 }
