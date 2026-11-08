@@ -146,3 +146,36 @@ jobs:
 
       - name: Probar
         run: ctest --preset clang
+
+  benchmarks:
+    name: Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.31.x'
+
+      - name: Configurar con benchmarks
+        run: >
+          cmake --preset release
+          -DAUTODIFF_BUILD_BENCHMARKS=ON
+          -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+      - name: Compilar benchmarks
+        run: cmake --build --preset release --target autodiff_benchmarks
+
+      - name: Ejecutar benchmarks
+        run: cmake --build --preset release --target run-benchmarks
+
+      - name: Publicar resultados
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: build/release/benchmark_results.json
+          retention-days: 30

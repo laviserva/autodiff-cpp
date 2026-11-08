@@ -19,13 +19,15 @@ Early stage. Currently implemented:
   singleton dimensions, checked access and overflow.
 - Reproducible CMake presets, compiler warnings, `clang-format`, `clang-tidy` and CI on
   Linux (GCC + Clang), Windows (MSVC) and Linux with ASan + UBSan.
+- A five-benchmark Google Benchmark suite for `Tensor`, with a versioned baseline and a
+  CI artifact.
 
 Autodiff itself is not implemented yet — see [Roadmap](#roadmap).
 
 ## Build and test
 
 Requirements: a C++20 compiler (GCC, Clang or MSVC), CMake ≥ 3.25 and network access on the
-first configure, because GoogleTest is fetched with `FetchContent`.
+first configure, because GoogleTest and Google Benchmark are fetched with `FetchContent`.
 
 Linux/macOS:
 
@@ -68,6 +70,9 @@ cmake --preset release -DAUTODIFF_WARNINGS_AS_ERRORS=ON
 
 # Run clang-tidy while compiling (fails on any warning).
 cmake --preset release -DAUTODIFF_ENABLE_CLANG_TIDY=ON -DAUTODIFF_WARNINGS_AS_ERRORS=ON
+
+# Build the benchmark suite (off by default).
+cmake --preset release -DAUTODIFF_BUILD_BENCHMARKS=ON
 ```
 
 ## Layout
@@ -77,13 +82,14 @@ include/     public headers (Tensor<T>)
 src/         executable entry point
 tests/       GoogleTest suite (discovered by ctest)
 docs/        ownership rules, toolchain and checkpoint evidence
-benchmarks/  benchmark suite (placeholder until Block 2)
+benchmarks/  Google Benchmark suite and versioned results
 cmake/       CMake helper modules (CompilerWarnings.cmake)
 ```
 
 See [docs/toolchain.md](docs/toolchain.md) for the toolchain checklist,
 [docs/checkpoints/BLOQUE-1.md](docs/checkpoints/BLOQUE-1.md) for the Block 1 evidence,
-and [docs/templates.md](docs/templates.md) for the Week 5 template notes.
+[docs/templates.md](docs/templates.md) for the Week 5 template notes,
+and [docs/benchmarking.md](docs/benchmarking.md) for the benchmark methodology.
 
 ## Error Handling Policy
 
@@ -112,6 +118,27 @@ Following the C++ Zero-Overhead Principle and the design of the STL and PyTorch
   `std::expected<Tensor<T>, TensorError>`; because the project is C++20, that alias will
   point to `tl::expected` unless the standard is raised to C++23.
 
+## Benchmarks
+
+The suite lives in `benchmarks/` and is disabled by default. Build and run it with:
+
+```bash
+cmake --preset release -B build/wsl-release -DAUTODIFF_BUILD_BENCHMARKS=ON
+cmake --build build/wsl-release --target run-benchmarks
+```
+
+This produces `build/wsl-release/benchmark_results.json`. The versioned baseline is in
+[`benchmarks/results/`](benchmarks/results/), and the methodology, prediction and results
+are documented in [docs/benchmarking.md](docs/benchmarking.md).
+
+Current benchmarks:
+
+- `BM_TensorCreate`
+- `BM_TensorCopy`
+- `BM_TensorFillSpan`
+- `BM_TensorSumSpan`
+- `BM_TensorSumAt`
+
 ## Quality checks
 
 ```bash
@@ -136,6 +163,8 @@ The workflow runs:
 - Linux with AddressSanitizer + UBSan.
 - A quality job that installs `clang-format`/`clang-tidy`, checks formatting and builds
   with `clang-tidy` and `-Werror`.
+- A benchmark job that runs the five benchmarks and publishes
+  `benchmark_results.json` as an artifact.
 
 ## Testing
 
@@ -158,6 +187,7 @@ runs each test case independently. Current coverage:
 - [x] `const` correctness, ownership rules, `clang-format`/`clang-tidy` in CI
 - [x] Error-handling policy and edge-case test suite
 - [x] GoogleTest
+- [x] Google Benchmark suite and versioned baseline
 - [ ] Computational graph and reverse-mode backpropagation
 - [ ] Benchmarks against reference implementations
 - [ ] Generic tensor views and broadcasting (beyond Block 1)

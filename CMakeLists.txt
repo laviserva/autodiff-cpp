@@ -12,6 +12,7 @@ include(CompilerWarnings)
 
 option(AUTODIFF_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(AUTODIFF_ENABLE_CLANG_TIDY "Run clang-tidy while compiling" OFF)
+option(AUTODIFF_BUILD_BENCHMARKS "Build the Google Benchmark suite" OFF)
 
 if(AUTODIFF_ENABLE_CLANG_TIDY)
     find_program(AUTODIFF_CLANG_TIDY NAMES clang-tidy)
@@ -76,6 +77,26 @@ if(BUILD_TESTING)
     gtest_discover_tests(test_tensor)
 endif()
 
+if(AUTODIFF_BUILD_BENCHMARKS)
+    find_package(benchmark QUIET)
+
+    if(NOT TARGET benchmark::benchmark)
+        include(FetchContent)
+        set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+        set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+        set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+
+        FetchContent_Declare(
+            googlebenchmark
+            URL https://github.com/google/benchmark/archive/refs/tags/v1.9.1.tar.gz
+            DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        )
+        FetchContent_MakeAvailable(googlebenchmark)
+    endif()
+
+    add_subdirectory(benchmarks)
+endif()
+
 # Herramientas de estilo: `format` reescribe los fuentes y `format-check`
 # falla si alguno no está formateado. CI ejecuta `format-check`.
 find_program(AUTODIFF_CLANG_FORMAT NAMES clang-format)
@@ -84,6 +105,7 @@ if(AUTODIFF_CLANG_FORMAT)
         "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/*.cpp"
     )
 
     add_custom_target(format
