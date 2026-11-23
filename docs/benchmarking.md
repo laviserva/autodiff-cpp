@@ -13,6 +13,7 @@ se interpretan los resultados. La suite usa Google Benchmark y vive en
 | `BM_TensorFillSpan` | Escribir 1.0 en todos los elementos | Recorrido secuencial de `std::span<double>` |
 | `BM_TensorSumSpan` | Sumar todos los elementos | Lectura secuencial de `std::span<const double>` |
 | `BM_TensorSumAt` | Sumar con `at({i, j, k})` | Lectura con comprobación de rangos y cálculo de índices 3D |
+| `BM_TensorSumAtUnchecked` | Sumar con `operator()` | El mismo recorrido sin comprobar rangos: techo de cualquier mejora de `at()` |
 
 El tensor tiene 32 × 64 × 64 = 131 072 elementos `double`, es decir, 1 MiB de
 datos.
@@ -51,6 +52,10 @@ Comando:
 cmake --preset release -B build/wsl-release -DAUTODIFF_BUILD_BENCHMARKS=ON
 cmake --build build/wsl-release --target run-benchmarks
 ```
+
+En Windows (preset `release-windows`): `cmake --build build\win-bench --target run-benchmarks`.
+Las comprobaciones rápidas desde PowerShell (medir, contar llamadas en el objeto,
+tests) están en la §1.0 de [Perfilado y optimización](profiling-y-optimizacion.md).
 
 El target genera:
 
@@ -159,3 +164,14 @@ JSON por cada push.
 4. Usa `DoNotOptimize` sobre el resultado y `ClobberMemory` si escribes memoria.
 5. Regístralo con `BENCHMARK(BM_Algo)->Unit(benchmark::kMillisecond);`.
 6. Ejecuta `run-benchmarks` y actualiza la documentación si cambia la tendencia.
+
+## 10. Ver también
+
+- [Perfilado y optimización guiados por datos](profiling-y-optimizacion.md): el
+  método completo, con los comandos de Windows y Linux, cómo se lee un flame graph
+  o un reporte de Callgrind, cómo se convierte un porcentaje en ciclos por elemento
+  y cómo se distingue una mejora real del ruido. El bloque **§1.0** es la
+  verificación rápida copiar-y-pegar para Windows (medir, contar llamadas en el
+  objeto y tests, sin entorno de MSVC).
+- [Resultados de benchmarks](../benchmarks/results/README.md): las líneas base
+  versionadas y sus advertencias.
