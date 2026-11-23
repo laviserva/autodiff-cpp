@@ -85,6 +85,27 @@ void BM_TensorSumAt(benchmark::State& state) {
     }
 }
 
+// El mismo recorrido, por la ruta sin comprobaciones (operator()). Es el techo
+// de la mejora: si SumAt llegara a costar esto, ya no quedaría nada que ganar
+// sin cambiar el contrato de at(). Se llama con std::span explícito para que la
+// medición no dependa de qué sobrecarga elige la resolución de sobrecargas.
+void BM_TensorSumAtUnchecked(benchmark::State& state) {
+    const Tensor<double>& source = source_tensor();
+
+    for (auto _ : state) {
+        double sum = 0.0;
+        for (std::size_t i = 0; i < kDepth; ++i) {
+            for (std::size_t j = 0; j < kRows; ++j) {
+                for (std::size_t k = 0; k < kCols; ++k) {
+                    const Index3 index{i, j, k};
+                    sum += source(std::span<const std::size_t>{index});
+                }
+            }
+        }
+        benchmark::DoNotOptimize(sum);
+    }
+}
+
 } // namespace
 
 BENCHMARK(BM_TensorCreate)->Unit(benchmark::kMillisecond);
@@ -92,6 +113,7 @@ BENCHMARK(BM_TensorCopy)->Unit(benchmark::kMillisecond);
 BENCHMARK(BM_TensorFillSpan)->Unit(benchmark::kMillisecond);
 BENCHMARK(BM_TensorSumSpan)->Unit(benchmark::kMillisecond);
 BENCHMARK(BM_TensorSumAt)->Unit(benchmark::kMillisecond);
+BENCHMARK(BM_TensorSumAtUnchecked)->Unit(benchmark::kMillisecond);
 
 BENCHMARK_MAIN();
 
