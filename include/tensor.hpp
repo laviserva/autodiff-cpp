@@ -9,6 +9,7 @@
 #endif
 
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -19,6 +20,10 @@
 #include <vector>
 
 enum class DType : std::uint8_t { Float64, Float32, Int32 };
+
+template <typename T>
+concept Numeric = std::same_as<T, double> || std::same_as<T, float> ||
+                  std::same_as<T, std::int32_t>;
 
 [[nodiscard]] constexpr std::size_t dtype_size(DType dtype) noexcept {
     switch (dtype) {
@@ -39,12 +44,8 @@ static_assert(dtype_size(DType::Float32) == sizeof(float),
 static_assert(dtype_size(DType::Int32) == sizeof(std::int32_t),
               "Int32 must have the same size as int32_t");
 
-template <typename T>
+template <Numeric T>
 [[nodiscard]] constexpr DType dtype_of() noexcept {
-    static_assert(std::is_same_v<T, double> || std::is_same_v<T, float> ||
-                      std::is_same_v<T, std::int32_t>,
-                  "dtype_of<T> only supports double, float or int32_t");
-
     if constexpr (std::is_same_v<T, double>) {
         return DType::Float64;
     } else if constexpr (std::is_same_v<T, float>) {
@@ -54,12 +55,8 @@ template <typename T>
     }
 }
 
-template <typename T = double>
+template <Numeric T = double>
 class Tensor {
-    static_assert(std::is_same_v<T, double> || std::is_same_v<T, float> ||
-                      std::is_same_v<T, std::int32_t>,
-                  "Tensor<T> only support float, double or int32_t");
-
 private:
     std::vector<std::size_t> shape_;
     std::vector<std::size_t> strides_;
