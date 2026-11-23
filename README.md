@@ -120,6 +120,67 @@ Following the C++ Zero-Overhead Principle and the design of the STL and PyTorch
   `std::expected<Tensor<T>, TensorError>`; because the project is C++20, that alias will
   point to `tl::expected` unless the standard is raised to C++23.
 
+## Type constraints (C++20 concepts)
+
+`Tensor<T>` and `dtype_of<T>()` accept exactly three types. That set is defined **once**,
+as a concept:
+
+```cpp
+template <typename T>
+concept Numeric = std::same_as<T, double> || std::same_as<T, float> ||
+                  std::same_as<T, std::int32_t>;
+
+template <Numeric T = double>
+class Tensor { ... };
+```
+
+**Why a concept and not a `static_assert`.** The set of allowed types used to be written
+twice — once inside `Tensor` and once inside `dtype_of` — and the two copies could drift
+apart. They did: a first attempt at the concept admitted only `double` and `float`, because
+it was copied from one of the two lists, while the class also supports `int32_t`. The test
+suite caught it. With a single definition that failure mode is gone.
+
+### Error message: before and after
+
+Instantiating `Tensor<std::string>`. Real compiler output from MSVC 19.44 (the messages are
+localized; this is the Spanish locale).
+
+**Before — `static_assert` inside the class.** Four lines, and the error is reported inside
+the library header:
+
+```text
+tensor.hpp(59): error C2338: static_assert failed: 'Tensor<T> only support float, double or int32_t'
+tensor.hpp(59): note: el contexto de creación de instancias de la plantilla (el más antiguo primero) es
+error_antes.cpp(8): note: Vea la referencia a la creación de una instancia de clase plantilla "Tensor<std::string>" que se está compilando
+```
+
+**After — with the `Numeric` concept.** More lines, but the error is reported at the line that
+made the mistake, and the compiler derives *why* each alternative failed instead of repeating
+a hand-written sentence:
+
+```text
+error_despues.cpp(20): error C7602: "Tensor": no se cumplen las restricciones asociadas
+error_despues.cpp(12): note: vea la declaración de 'Tensor'
+error_despues.cpp(11): note: el concepto 'Numeric<std::string>' se evaluó como falso
+error_despues.cpp(8): note: el concepto 'std::same_as<std::string,double>' se evaluó como falso
+error_despues.cpp(8): note: 'std::string' y 'double' son tipos diferentes
+```
+
+The message is **longer, not shorter**. The gain is not length:
+
+| | `static_assert` | concept |
+|---|---|---|
+| Error points at the user's line | No — points inside the header | **Yes** |
+| Explains why it failed | No — repeats a fixed string | **Yes** — derived from the constraint |
+| Constraint visible in the signature | No | **Yes** |
+| Lets the compiler pick another overload | **No** — hard error | **Yes** — the template simply does not match |
+| Hand-written message to keep in sync | Yes | No |
+
+The last two rows are the ones that cannot be obtained by writing a better message. A
+`static_assert` is evaluated *after* instantiation begins, so it can only abort. A concept is
+evaluated *before* instantiation, so a failed constraint means "this template does not apply"
+and overload resolution can continue.
+
 ## Benchmarks
 
 The suite lives in `benchmarks/` and is disabled by default. Build and run it with:
