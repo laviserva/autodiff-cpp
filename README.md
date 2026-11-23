@@ -81,7 +81,7 @@ cmake --preset release -DAUTODIFF_BUILD_BENCHMARKS=ON
 include/     public headers (Tensor<T>)
 src/         executable entry point
 tests/       GoogleTest suite (discovered by ctest)
-docs/        ownership rules, toolchain and checkpoint evidence
+docs/        ownership rules, toolchain, profiling guide and checkpoint evidence
 benchmarks/  Google Benchmark suite and versioned results
 cmake/       CMake helper modules (CompilerWarnings.cmake)
 ```
@@ -89,7 +89,9 @@ cmake/       CMake helper modules (CompilerWarnings.cmake)
 See [docs/toolchain.md](docs/toolchain.md) for the toolchain checklist,
 [docs/checkpoints/BLOQUE-1.md](docs/checkpoints/BLOQUE-1.md) for the Block 1 evidence,
 [docs/templates.md](docs/templates.md) for the Week 5 template notes,
-and [docs/benchmarking.md](docs/benchmarking.md) for the benchmark methodology.
+[docs/benchmarking.md](docs/benchmarking.md) for the benchmark methodology,
+and [docs/profiling-y-optimizacion.md](docs/profiling-y-optimizacion.md) for the
+step-by-step profiling and optimization tutorial (commands for Windows and Linux).
 
 ## Error Handling Policy
 
@@ -138,6 +140,33 @@ Current benchmarks:
 - `BM_TensorFillSpan`
 - `BM_TensorSumSpan`
 - `BM_TensorSumAt`
+- `BM_TensorSumAtUnchecked` — the same traversal through `operator()`, used as the
+  ceiling of any `at()` optimization
+
+## Performance history
+
+Public record of measured performance work. Every entry carries a number, the
+methodology and — when a change did not land — the reason it was rejected.
+
+| Date | Change | Before | After | Verdict |
+|---|---|---:|---:|---|
+| 2026-11-07 | MSVC/Windows baseline (`/O2 /Ob2 /DNDEBUG`) | — | `SumAt` 0.186 ms | reference point |
+| 2026-11-07 | Add `BM_TensorSumAtUnchecked` (benchmark only) | 0.186 ms | 0.242 ms | **measurement artifact**: the extra call site stopped `flat_index` from being inlined — +30 % with unchanged hot code |
+| 2026-11-08 | `AUTODIFF_INLINE` on the index helpers | 0.242 ms | `SumAt` 0.186 ms, `SumAtUnchecked` 0.130 ms | **landed**: 0 `call` sites in the object; control `SumSpan` unchanged at 0.047 ms |
+| 2026-11-07 | Fuse bounds check into the index loop | 0.186 ms | 0.219 ms | **no verdict**: the comparison crossed binaries with different inlining |
+
+What these three experiments established: the cost of the hot loop was decided by an
+inliner heuristic, not by the algorithm. Adding one benchmark was enough to make
+MSVC emit real `call`s to `flat_index` and lose 30 % of `SumAt` and 50 % of
+`BM_TensorSumAtUnchecked`. Forcing the inline in the library removes that
+dependency: the compiled object now contains no `call` to the index helpers
+(19 → 0), and the fix was measured in the same binary — `SumAt` 0.242 → 0.186 ms
+and `SumAtUnchecked` 0.192 → 0.130 ms with the control unchanged. Full analysis in
+[docs/checkpoints/SEMANA-8.md](docs/checkpoints/SEMANA-8.md).
+
+Methodology and step-by-step commands:
+[docs/profiling-y-optimizacion.md](docs/profiling-y-optimizacion.md) — the
+PowerShell copy-paste block for the Windows verification is in §1.0.
 
 ## Quality checks
 
