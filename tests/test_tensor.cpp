@@ -114,6 +114,15 @@ TEST(Tensor, AtValidation) {
     EXPECT_THROW(static_cast<void>(tensor.at(Idx2{0, 3})), std::out_of_range);
 }
 
+TEST(Tensor, AtValidationOrder) {
+    Tensor<double> tensor({2, 3});
+
+    // Número de índices incorrecto Y un índice fuera de rango a la vez: el
+    // contrato anterior comprobaba primero el número de índices, y la versión
+    // de una sola pasada conserva ese orden. Este test fija el orden.
+    EXPECT_THROW(static_cast<void>(tensor.at(Idx3{5, 0, 0})), std::invalid_argument);
+}
+
 TEST(Tensor, ConstructionOverflowThrows) {
     constexpr std::size_t max = std::numeric_limits<std::size_t>::max();
 
