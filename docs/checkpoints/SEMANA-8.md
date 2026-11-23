@@ -3,11 +3,12 @@
 **Nivel exigido:** N3 — Optimizable.
 **Artefacto:** mejora medible con número antes/después, metodología explícita y
 entrada pública en inglés.
-**Estado:** casi cerrado. La predicción de la sección 3 se escribió el 2026-11-07
-a las 22:48 y se falsó; el arreglo que sí funcionó (`AUTODIFF_INLINE` en los
-ayudantes de índice) se aplicó el 2026-11-08 y está verificado (sección
-«Resultado: verificado»). Falta versionar la línea base «después» y publicar la
-entrada en inglés.
+**Estado:** **cerrado** el 2026-11-22, salvo la prueba de boca (sección 6), que
+depende de grabarla. La predicción de la sección 3 se escribió el 2026-11-07 a las
+22:48 y se falsó; el arreglo que sí funcionó (`AUTODIFF_INLINE` en los ayudantes de
+índice) se aplicó el 2026-11-08, se verificó en el objeto enlazado, se versionó
+como línea base el 2026-11-22 y se publicó la entrada en inglés
+([`docs/performance-sumat-inline.md`](../performance-sumat-inline.md)).
 
 ## 1. Línea base — el "antes"
 
@@ -218,6 +219,40 @@ conteo en el objeto enlazado con `dumpbin /disasm`:
 `include/tensor.hpp` conserva la implementación original en dos pasadas de `at()`;
 la fusión queda como experimento pendiente para un A/B dentro del mismo binario.
 
+### Línea base «después» versionada (2026-11-22)
+
+El criterio de cierre que faltaba. Corrida oficial el 2026-11-22 a las 20:59, con
+el comando del target `run-benchmarks` y el commit `eede031`:
+
+| Benchmark | Media | Mediana | cv |
+|---|---:|---:|---:|
+| `BM_TensorCreate` | 0.148 ms | 0.148 ms | 1.41 % |
+| `BM_TensorCopy` | 0.137 ms | 0.137 ms | 0.65 % |
+| `BM_TensorFillSpan` | 0.005 ms | 0.005 ms | 4.99 % |
+| `BM_TensorSumSpan` (control) | 0.048 ms | 0.048 ms | 0.29 % |
+| `BM_TensorSumAt` | 0.195 ms | 0.194 ms | 0.89 % |
+| `BM_TensorSumAtUnchecked` | 0.137 ms | 0.135 ms | 3.22 % |
+
+Evidencia: [`benchmarks/results/2026-11-08-windows-msvc1944-release-inline.json`](../../benchmarks/results/2026-11-08-windows-msvc1944-release-inline.json).
+Verificación en el objeto enlazado: **0** `call` a `flat_index` y **0** a
+`check_indices` (antes del arreglo: 19).
+
+**Suelo de ruido de esa sesión**, cuatro corridas del mismo binario: `SumAt` entre
+**0.184 y 0.197 ms** (7 % de dispersión) y el control `SumSpan` entre 0.046 y
+0.048 ms. La primera corrida del lote fue la más alta (0.197 ms) y se descartó
+como contaminada, según la §6.4 de
+[`docs/profiling-y-optimizacion.md`](../profiling-y-optimizacion.md). Los
+**cocientes** sí son estables: `SumAt / SumSpan` = 3.98–4.10 y
+`SumAt / SumAtUnchecked` = 1.35–1.44.
+
+**Consecuencia para la lectura de este documento:** las cifras de la sección 5
+(0.186 y 0.130 ms) son un punto de esa distribución, no una constante del código.
+Lo que sostiene el veredicto son tres cosas que no dependen del día: el control no
+se movió, la ganancia superó el suelo de ruido, y el mecanismo se verificó en el
+binario (19 `call` → 0). La tabla de resultados, con su dispersión y sus
+advertencias, está en
+[`benchmarks/results/README.md`](../../benchmarks/results/README.md).
+
 ## 6. Prueba de boca (10 minutos, grabada)
 
 Pendiente. Estructura prevista: introducción (qué mide el proyecto), cuerpo (el
@@ -252,11 +287,23 @@ Candidatos decididos, y uno de ellos ya ejecutado:
 
 La Semana 8 se considera cerrada cuando:
 
-- el arreglo está aplicado, con tests y sanitizers en verde;
-- existe una línea base "después" versionada, medida en la misma plataforma;
-- la mejora está documentada con número antes/después, y también el caso de lo
-  que **no** se ganó;
-- `README.md` tiene la entrada pública de rendimiento;
-- la entrada técnica en inglés está publicada;
-- puedes explicar en inglés, 10 minutos, cómo supiste que la mejora era real y no
-  ruido estadístico.
+- [x] el arreglo está aplicado, **con tests en verde** (`ctest` 15/15) y la
+      verificación de cero `call` en el objeto enlazado;
+- [ ] el arreglo está verificado **con sanitizers** — pendiente: el preset `asan`
+      es solo Linux y esta máquina es Windows. MSVC soporta ASan
+      (`/fsanitize=address`) pero no UBSan; hasta ejecutarlo, este punto queda
+      abierto y se dice así;
+- [x] existe una línea base «después» versionada, medida en la misma plataforma
+      (sección 5, «Línea base "después" versionada»);
+- [x] la mejora está documentada con número antes/después, y también el caso de lo
+      que **no** se ganó (secciones 3, 5 y 7);
+- [x] `README.md` tiene la entrada pública de rendimiento («Performance history»);
+- [x] la entrada técnica en inglés está publicada
+      ([`docs/performance-sumat-inline.md`](../performance-sumat-inline.md));
+- [ ] puedes explicar en inglés, 10 minutos, cómo supiste que la mejora era real y
+      no ruido estadístico — el guion está escrito en
+      [`docs/curso/LECCION-10-explicacion-en-ingles.md`](../curso/LECCION-10-explicacion-en-ingles.md)
+      (Parte 3); falta ensayarlo en voz alta y cronometrado.
+
+**Lo único que queda abierto es lo que depende de ejecutar o de hablar, no de
+escribir.**

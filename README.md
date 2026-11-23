@@ -154,6 +154,7 @@ methodology and — when a change did not land — the reason it was rejected.
 | 2026-11-07 | Add `BM_TensorSumAtUnchecked` (benchmark only) | 0.186 ms | 0.242 ms | **measurement artifact**: the extra call site stopped `flat_index` from being inlined — +30 % with unchanged hot code |
 | 2026-11-08 | `AUTODIFF_INLINE` on the index helpers | 0.242 ms | `SumAt` 0.186 ms, `SumAtUnchecked` 0.130 ms | **landed**: 0 `call` sites in the object; control `SumSpan` unchanged at 0.047 ms |
 | 2026-11-07 | Fuse bounds check into the index loop | 0.186 ms | 0.219 ms | **no verdict**: the comparison crossed binaries with different inlining |
+| 2026-11-22 | Version the "after" baseline (same binary, 4 runs) | — | `SumAt` 0.195 ms, range 0.184–0.197 | **evidence archived**: absolute numbers drift between runs, ratios stay at 4.0 and 1.4 |
 
 What these three experiments established: the cost of the hot loop was decided by an
 inliner heuristic, not by the algorithm. Adding one benchmark was enough to make
@@ -167,6 +168,18 @@ and `SumAtUnchecked` 0.192 → 0.130 ms with the control unchanged. Full analysi
 Methodology and step-by-step commands:
 [docs/profiling-y-optimizacion.md](docs/profiling-y-optimizacion.md) — the
 PowerShell copy-paste block for the Windows verification is in §1.0.
+
+Technical write-up in English:
+[docs/performance-sumat-inline.md](docs/performance-sumat-inline.md) — the problem,
+the hypothesis that failed, the inliner diagnosis, the fix, and the evidence that
+the improvement is real rather than noise.
+
+The "after" baseline is versioned at
+[`benchmarks/results/2026-11-08-windows-msvc1944-release-inline.json`](benchmarks/results/2026-11-08-windows-msvc1944-release-inline.json)
+together with the session's measured noise floor and its caveats. Absolute numbers
+move between sessions — `SumAt` ranged 0.184–0.197 ms across four runs of the same
+binary — while the ratios stay stable at `SumAt / SumSpan ≈ 4.0` and
+`SumAt / SumAtUnchecked ≈ 1.4`.
 
 ## Quality checks
 
