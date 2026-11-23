@@ -1,5 +1,13 @@
 #pragma once
 
+#if defined(_MSC_VER)
+#define AUTODIFF_INLINE __forceinline
+#elif defined(__GNUC__) || defined(__clang__)
+#define AUTODIFF_INLINE inline __attribute__((always_inline))
+#else
+#define AUTODIFF_INLINE inline
+#endif
+
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -58,7 +66,7 @@ private:
     std::vector<T> storage_;
 
     // Precondition (checked only by assert in debug builds): valid indices.
-    [[nodiscard]] std::size_t flat_index(std::span<const std::size_t> indices) const noexcept {
+    [[nodiscard]] AUTODIFF_INLINE std::size_t flat_index(std::span<const std::size_t> indices) const noexcept {
         assert(indices.size() == shape_.size() && "Number of indices must equal ndim()");
 
         std::size_t flat = 0;
@@ -70,7 +78,7 @@ private:
     }
 
     // Runtime validation, used only by at().
-    void check_indices(std::span<const std::size_t> indices) const {
+    AUTODIFF_INLINE void check_indices(std::span<const std::size_t> indices) const {
         if (indices.size() != shape_.size()) {
             throw std::invalid_argument("Number of indices does not match ndim()");
         }
