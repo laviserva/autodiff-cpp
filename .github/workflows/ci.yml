@@ -177,5 +177,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
-          path: build/release/benchmark_results.json
+          path: build/Linux/release/benchmark_results.json
           retention-days: 30

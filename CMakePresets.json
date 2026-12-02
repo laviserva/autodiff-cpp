@@ -10,7 +10,7 @@
       "name": "base",
       "hidden": true,
       "description": "Comun a Linux/macOS. En Windows usa release-windows o debug-windows.",
-      "binaryDir": "${sourceDir}/build/${presetName}",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/${presetName}",
       "cacheVariables": {
         "CMAKE_CXX_STANDARD": "20",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON",
