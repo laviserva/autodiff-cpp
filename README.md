@@ -19,7 +19,7 @@ Early stage. Currently implemented:
   singleton dimensions, checked access and overflow.
 - Reproducible CMake presets, compiler warnings, `clang-format`, `clang-tidy` and CI on
   Linux (GCC + Clang), Windows (MSVC) and Linux with ASan + UBSan.
-- A five-benchmark Google Benchmark suite for `Tensor`, with a versioned baseline and a
+- A six-benchmark Google Benchmark suite for `Tensor`, with a versioned baseline and a
   CI artifact.
 
 Autodiff itself is not implemented yet — see [Roadmap](#roadmap).
@@ -186,11 +186,13 @@ and overload resolution can continue.
 The suite lives in `benchmarks/` and is disabled by default. Build and run it with:
 
 ```bash
-cmake --preset release -B build/wsl-release -DAUTODIFF_BUILD_BENCHMARKS=ON
-cmake --build build/wsl-release --target run-benchmarks
+cmake --preset release -DAUTODIFF_BUILD_BENCHMARKS=ON
+cmake --build --preset release --target run-benchmarks
 ```
 
-This produces `build/wsl-release/benchmark_results.json`. The versioned baseline is in
+This produces `benchmark_results.json` inside the preset's binary directory —
+`build/Linux/release/` on Linux, `build/Windows/release/` on Windows — which is also the
+path the CI artifact uploads. The versioned baseline is in
 [`benchmarks/results/`](benchmarks/results/), and the methodology, prediction and results
 are documented in [docs/benchmarking.md](docs/benchmarking.md).
 
@@ -256,6 +258,12 @@ cmake --preset release -DAUTODIFF_ENABLE_CLANG_TIDY=ON -DAUTODIFF_WARNINGS_AS_ER
 cmake --build --preset release
 ```
 
+`format-check` compares byte by byte, so the clang-format version is part of the contract.
+CI pins it to **23.1.5** (the runner's default, 18, cannot even parse `.clang-format`
+because it predates `BreakTemplateDeclarations`). Install the same version locally with
+`python3 -m pip install "clang-format==23.1.5"`; see
+[docs/toolchain.md](docs/toolchain.md#la-versión-de-clang-format-es-parte-del-contrato).
+
 ## CI
 
 The workflow runs:
@@ -264,9 +272,9 @@ The workflow runs:
 - Windows MSVC in Release.
 - Linux Clang in Release.
 - Linux with AddressSanitizer + UBSan.
-- A quality job that installs `clang-format`/`clang-tidy`, checks formatting and builds
-  with `clang-tidy` and `-Werror`.
-- A benchmark job that runs the five benchmarks and publishes
+- A quality job that installs the pinned `clang-format` and `clang-tidy`, checks formatting
+  and builds with `clang-tidy` and `-Werror`.
+- A benchmark job that runs the six benchmarks and publishes
   `benchmark_results.json` as an artifact.
 
 ## Testing
