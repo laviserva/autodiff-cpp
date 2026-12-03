@@ -22,8 +22,8 @@
 enum class DType : std::uint8_t { Float64, Float32, Int32 };
 
 template <typename T>
-concept Numeric = std::same_as<T, double> || std::same_as<T, float> ||
-                  std::same_as<T, std::int32_t>;
+concept Numeric =
+    std::same_as<T, double> || std::same_as<T, float> || std::same_as<T, std::int32_t>;
 
 [[nodiscard]] constexpr std::size_t dtype_size(DType dtype) noexcept {
     switch (dtype) {
@@ -63,7 +63,8 @@ private:
     std::vector<T> storage_;
 
     // Precondition (checked only by assert in debug builds): valid indices.
-    [[nodiscard]] AUTODIFF_INLINE std::size_t flat_index(std::span<const std::size_t> indices) const noexcept {
+    [[nodiscard]] AUTODIFF_INLINE std::size_t
+    flat_index(std::span<const std::size_t> indices) const noexcept {
         assert(indices.size() == shape_.size() && "Number of indices must equal ndim()");
 
         std::size_t flat = 0;
