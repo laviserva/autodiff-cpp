@@ -127,10 +127,20 @@ jobs:
         with:
           cmake-version: '3.31.x'
 
-      - name: Instalar clang-format y clang-tidy
+      - name: Instalar clang-tidy
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-format clang-tidy
+          sudo apt-get install -y clang-tidy
+
+      # `format-check` compara byte a byte, asi que la version de clang-format
+      # forma parte del contrato y no se puede dejar al azar del runner: el
+      # clang-format de ubuntu-latest (18) no entiende BreakTemplateDeclarations
+      # y aborta sin formatear nada. Se fija la misma version que usa el proyecto.
+      - name: Instalar clang-format 23.1.5
+        run: |
+          sudo python3 -m pip install --break-system-packages "clang-format==23.1.5"
+          command -v clang-format
+          clang-format --version
 
       - name: Configurar con clang-tidy
         run: >

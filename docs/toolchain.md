@@ -11,7 +11,7 @@ proyecto, cómo comprobarlas y qué se considera una instalación válida.
 | Compilador Linux | GCC 12 o Clang 15, con C++20 | `g++ --version` / `clang++ --version` |
 | Compilador Windows | MSVC 2022 o superior (v143+) | `cl` en una Developer Command Prompt |
 | Ninja | 1.10 (necesario en Windows; opcional en Linux) | `ninja --version` |
-| clang-format | 15 | `clang-format --version` |
+| clang-format | 23.1.5 (versión fijada) | `clang-format --version` |
 | clang-tidy | 15 | `clang-tidy --version` |
 | Depurador Linux | gdb o lldb | `gdb --version` / `lldb --version` |
 | Depurador Windows | Visual Studio Debugger | menú Debug de Visual Studio |
@@ -92,3 +92,26 @@ cmake --build --preset release
 `AUTODIFF_ENABLE_CLANG_TIDY=ON` ejecuta `clang-tidy` sobre los targets del
 proyecto y falla si encuentra un aviso, porque `.clang-tidy` configura
 `WarningsAsErrors: '*'`.
+
+### La versión de clang-format es parte del contrato
+
+`format-check` compara **byte a byte**, así que «clang-format 15 o superior» no
+basta: dos versiones distintas pueden producir dos formatos válidos y distintos,
+y entonces el check falla sin que haya nada mal escrito. Es exactamente lo que
+pasó con el job de calidad: el runner traía clang-format 18, que **no conoce**
+`BreakTemplateDeclarations` (la opción se llamó
+`AlwaysBreakTemplateDeclarations` hasta clang-format 19, ver
+[LLVM PR #81093](https://github.com/llvm/llvm-project/pull/81093)), así que
+abortaba al leer `.clang-format` antes de comparar nada.
+
+Por eso CI fija la versión exacta (`23.1.5`) en `.github/workflows/ci.yml`. En tu
+máquina instala esa misma:
+
+```bash
+python3 -m pip install "clang-format==23.1.5"
+clang-format --version   # debe decir 23.1.5
+```
+
+Si algún día actualizas la versión, hazlo en los dos sitios a la vez y reformatea
+el repositorio en el mismo commit.
+

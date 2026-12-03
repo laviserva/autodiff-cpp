@@ -1,5 +1,10 @@
 ---
 Language: Cpp
+# Requiere clang-format >= 19: `BreakTemplateDeclarations` sustituyo a
+# `AlwaysBreakTemplateDeclarations` en clang-format 19 (LLVM PR #81093). Con 18
+# o anterior, esta clave es un error y `format-check` no llega ni a comparar.
+# CI fija la version exacta en `.github/workflows/ci.yml`; para que
+# `format-check` signifique algo en local, usa esa misma version.
 BasedOnStyle: LLVM
 Standard: c++20
 IndentWidth: 4
