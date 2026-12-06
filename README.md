@@ -19,8 +19,8 @@ Early stage. Currently implemented:
   singleton dimensions, checked access and overflow.
 - Reproducible CMake presets, compiler warnings, `clang-format`, `clang-tidy` and CI on
   Linux (GCC + Clang), Windows (MSVC) and Linux with ASan + UBSan.
-- A six-benchmark Google Benchmark suite for `Tensor`, with a versioned baseline and a
-  CI artifact.
+- A Google Benchmark suite for `Tensor` (access, copies and memory locality), with a
+  versioned baseline and a CI artifact.
 
 Autodiff itself is not implemented yet — see [Roadmap](#roadmap).
 
@@ -196,7 +196,8 @@ path the CI artifact uploads. The versioned baseline is in
 [`benchmarks/results/`](benchmarks/results/), and the methodology, prediction and results
 are documented in [docs/benchmarking.md](docs/benchmarking.md).
 
-Current benchmarks:
+Current benchmarks. Access and copies, in
+[`benchmarks/bench_tensor.cpp`](benchmarks/bench_tensor.cpp):
 
 - `BM_TensorCreate`
 - `BM_TensorCopy`
@@ -205,6 +206,15 @@ Current benchmarks:
 - `BM_TensorSumAt`
 - `BM_TensorSumAtUnchecked` — the same traversal through `operator()`, used as the
   ceiling of any `at()` optimization
+
+Memory locality and allocation, in
+[`benchmarks/bench_memory.cpp`](benchmarks/bench_memory.cpp):
+
+- `BM_TensorSumRows_*` and `BM_TensorSumCols_*` (1, 8 and 128 MiB) — the same tensor and
+  the same sum with only the loop order changed: 2.26×, 7.08× and 12.68× slower when the
+  traversal jumps. Evidence and limits in [SEMANA-10](docs/checkpoints/SEMANA-10.md).
+- `BM_AllocNaive/*` and `BM_AllocPool/*` — reserving each block versus cutting it from a
+  pool: 4.54 ns and 28.0 ns per block, against ~0.19 ns per slice.
 
 ## Performance history
 
@@ -274,7 +284,7 @@ The workflow runs:
 - Linux with AddressSanitizer + UBSan.
 - A quality job that installs the pinned `clang-format` and `clang-tidy`, checks formatting
   and builds with `clang-tidy` and `-Werror`.
-- A benchmark job that runs the six benchmarks and publishes
+- A benchmark job that runs the benchmark suite and publishes
   `benchmark_results.json` as an artifact.
 
 ## Testing

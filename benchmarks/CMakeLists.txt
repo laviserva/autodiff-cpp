@@ -1,4 +1,4 @@
-add_executable(autodiff_benchmarks bench_tensor.cpp)
+add_executable(autodiff_benchmarks bench_tensor.cpp bench_memory.cpp)
 target_link_libraries(autodiff_benchmarks PRIVATE autodiff_core benchmark::benchmark)
 
 if(TARGET benchmark::benchmark)
