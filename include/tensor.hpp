@@ -154,6 +154,20 @@ public:
     [[nodiscard]] DType dtype() const noexcept { return dtype_of<T>(); }
     [[nodiscard]] std::span<const T> span() const noexcept { return storage_; }
     [[nodiscard]] std::span<T> span() noexcept { return storage_; }
+
+    [[nodiscard]] bool is_contiguous() const noexcept {
+        std::size_t expected = 1;
+        for (std::size_t i = shape_.size(); i-- > 0;) {
+            if (shape_[i] == 0) {
+                return true;
+            }
+            if (strides_[i] != expected) {
+                return false;
+            }
+            expected *= shape_[i];
+        }
+        return true;
+    }
 };
 
 template <typename T>

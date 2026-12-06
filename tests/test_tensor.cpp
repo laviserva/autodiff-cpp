@@ -178,3 +178,18 @@ TEST(Tensor, TemplateDeductionAndDecltype) {
     EXPECT_EQ(inferred.dtype(), DType::Float64);
     EXPECT_EQ(inferred.ndim(), 2U);
 }
+
+TEST(Tensor, IsContiguous) {
+    Tensor<double> tensor({2, 3});
+    EXPECT_TRUE(tensor.is_contiguous());
+    EXPECT_EQ(tensor.strides(), (std::vector<std::size_t>{3, 1}));
+
+    Tensor<double> cubo({2, 3, 4});
+    EXPECT_TRUE(cubo.is_contiguous());
+
+    Tensor<double> escalar; // rango 0
+    EXPECT_TRUE(escalar.is_contiguous());
+
+    Tensor<double> vacio({2, 0}); // dimension cero
+    EXPECT_TRUE(vacio.is_contiguous());
+}
